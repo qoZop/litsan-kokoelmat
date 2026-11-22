@@ -1,6 +1,75 @@
 {
   "entries": [
     {
+      "id": "20261122123226-refresh",
+      "date": "2026-11-22T12:32:26.846150+00:00",
+      "label": "Weekly refresh — 22 Nov 2026",
+      "source": "refresh",
+      "stats": {
+        "collectors_changed": 4,
+        "games_added": 7,
+        "games_removed": 1
+      },
+      "changes": [
+        {
+          "collector": "EssEss",
+          "added": [
+            {
+              "objectid": "348450",
+              "name": "Lacrimosa"
+            },
+            {
+              "objectid": "411567",
+              "name": "The Gang"
+            }
+          ],
+          "removed": []
+        },
+        {
+          "collector": "Maradrus",
+          "added": [
+            {
+              "objectid": "116",
+              "name": "Guillotine"
+            }
+          ],
+          "removed": []
+        },
+        {
+          "collector": "StoneDog",
+          "added": [
+            {
+              "objectid": "459928",
+              "name": "Dungeon Crawler Carl: Unstoppable"
+            },
+            {
+              "objectid": "469383",
+              "name": "Greenwood"
+            },
+            {
+              "objectid": "324711",
+              "name": "Schadenfreude"
+            },
+            {
+              "objectid": "464543",
+              "name": "Undaunted 2200: Revolution"
+            }
+          ],
+          "removed": []
+        },
+        {
+          "collector": "Taateli",
+          "added": [],
+          "removed": [
+            {
+              "objectid": "38862",
+              "name": "Giants"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "id": "20261115120129-refresh",
       "date": "2026-11-15T12:01:29.428023+00:00",
       "label": "Weekly refresh — 15 Nov 2026",
