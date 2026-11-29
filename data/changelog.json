@@ -1,6 +1,140 @@
 {
   "entries": [
     {
+      "id": "20261129131229-refresh",
+      "date": "2026-11-29T13:12:29.574605+00:00",
+      "label": "Weekly refresh — 29 Nov 2026",
+      "source": "refresh",
+      "stats": {
+        "collectors_changed": 5,
+        "games_added": 9,
+        "games_removed": 13
+      },
+      "changes": [
+        {
+          "collector": "asaarto",
+          "added": [
+            {
+              "objectid": "415465",
+              "name": "Citizens of the Spark"
+            }
+          ],
+          "removed": [
+            {
+              "objectid": "402676",
+              "name": "Cities"
+            },
+            {
+              "objectid": "170624",
+              "name": "Crusaders: Thy Will Be Done"
+            },
+            {
+              "objectid": "370210",
+              "name": "Diatoms"
+            },
+            {
+              "objectid": "245643",
+              "name": "Luxor"
+            },
+            {
+              "objectid": "227515",
+              "name": "Riverboat"
+            },
+            {
+              "objectid": "402310",
+              "name": "Town 77"
+            }
+          ]
+        },
+        {
+          "collector": "EssEss",
+          "added": [
+            {
+              "objectid": "365717",
+              "name": "Clank!: Catacombs"
+            },
+            {
+              "objectid": "412086",
+              "name": "Etherstone"
+            }
+          ],
+          "removed": []
+        },
+        {
+          "collector": "okram",
+          "added": [
+            {
+              "objectid": "245643",
+              "name": "Luxor"
+            },
+            {
+              "objectid": "260180",
+              "name": "Project L"
+            }
+          ],
+          "removed": []
+        },
+        {
+          "collector": "StoneDog",
+          "added": [
+            {
+              "objectid": "429766",
+              "name": "EGO"
+            },
+            {
+              "objectid": "341275",
+              "name": "Kuiperium"
+            }
+          ],
+          "removed": [
+            {
+              "objectid": "155624",
+              "name": "Specter Ops"
+            }
+          ]
+        },
+        {
+          "collector": "Taateli",
+          "added": [
+            {
+              "objectid": "445020",
+              "name": "EXIT: The Game – Advent Calendar: The Magic of Christmas"
+            },
+            {
+              "objectid": "419125",
+              "name": "Sparks"
+            }
+          ],
+          "removed": [
+            {
+              "objectid": "226520",
+              "name": "EXIT: The Game – The Sinister Mansion"
+            },
+            {
+              "objectid": "12002",
+              "name": "Jambo"
+            },
+            {
+              "objectid": "252402",
+              "name": "Kodama Duo"
+            },
+            {
+              "objectid": "260180",
+              "name": "Project L"
+            },
+            {
+              "objectid": "265260",
+              "name": "Revolution of 1828"
+            },
+            {
+              "objectid": "353311",
+              "name": "Star Trek: Super-Skill Pinball"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "id": "20261122123226-refresh",
       "date": "2026-11-22T12:32:26.846150+00:00",
       "label": "Weekly refresh — 22 Nov 2026",
