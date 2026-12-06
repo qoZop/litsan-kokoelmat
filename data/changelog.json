@@ -1,6 +1,174 @@
 {
   "entries": [
     {
+      "id": "20261206130851-refresh",
+      "date": "2026-12-06T13:08:51.946523+00:00",
+      "label": "Weekly refresh — 06 Dec 2026",
+      "source": "refresh",
+      "stats": {
+        "collectors_changed": 6,
+        "games_added": 16,
+        "games_removed": 13
+      },
+      "changes": [
+        {
+          "collector": "asaarto",
+          "added": [
+            {
+              "objectid": "216600",
+              "name": "Fantastic Factories"
+            }
+          ],
+          "removed": [
+            {
+              "objectid": "217372",
+              "name": "The Quest for El Dorado"
+            }
+          ]
+        },
+        {
+          "collector": "EssEss",
+          "added": [],
+          "removed": [
+            {
+              "objectid": "120677",
+              "name": "Terra Mystica"
+            }
+          ]
+        },
+        {
+          "collector": "jutapo",
+          "added": [
+            {
+              "objectid": "265260",
+              "name": "Revolution of 1828"
+            }
+          ],
+          "removed": []
+        },
+        {
+          "collector": "Stannum8",
+          "added": [
+            {
+              "objectid": "177736",
+              "name": "A Feast for Odin"
+            },
+            {
+              "objectid": "413246",
+              "name": "Bomb Busters"
+            },
+            {
+              "objectid": "314503",
+              "name": "Codex Naturalis"
+            },
+            {
+              "objectid": "455843",
+              "name": "Everdell Emerland"
+            },
+            {
+              "objectid": "63888",
+              "name": "Innovation"
+            },
+            {
+              "objectid": "434367",
+              "name": "Nippon: Zaibatsu"
+            },
+            {
+              "objectid": "458651",
+              "name": "Parks Europe"
+            },
+            {
+              "objectid": "411875",
+              "name": "Pixies"
+            },
+            {
+              "objectid": "12",
+              "name": "Ra"
+            },
+            {
+              "objectid": "12333",
+              "name": "Twilight Struggle"
+            },
+            {
+              "objectid": "400366",
+              "name": "Wondrous Creatures"
+            }
+          ],
+          "removed": [
+            {
+              "objectid": "31260",
+              "name": "Agricola"
+            },
+            {
+              "objectid": "336986",
+              "name": "Flamecraft"
+            },
+            {
+              "objectid": "312484",
+              "name": "Lost Ruins of Arnak"
+            },
+            {
+              "objectid": "404431",
+              "name": "Men-Nefer"
+            },
+            {
+              "objectid": "46213",
+              "name": "Telestrations"
+            }
+          ]
+        },
+        {
+          "collector": "Taateli",
+          "added": [
+            {
+              "objectid": "479457",
+              "name": "Braided Skies"
+            }
+          ],
+          "removed": [
+            {
+              "objectid": "183840",
+              "name": "Oh My Goods!"
+            },
+            {
+              "objectid": "191051",
+              "name": "Outlive"
+            },
+            {
+              "objectid": "332944",
+              "name": "Sobek: 2 Players"
+            },
+            {
+              "objectid": "364073",
+              "name": "Splendor Duel"
+            },
+            {
+              "objectid": "118048",
+              "name": "Targi"
+            },
+            {
+              "objectid": "350458",
+              "name": "Terracotta Army"
+            }
+          ]
+        },
+        {
+          "collector": "Tatunen",
+          "added": [
+            {
+              "objectid": "444545",
+              "name": "Clash of Clans: The Epic Raid"
+            },
+            {
+              "objectid": "12333",
+              "name": "Twilight Struggle"
+            }
+          ],
+          "removed": []
+        }
+      ]
+    },
+    {
       "id": "20261129131229-refresh",
       "date": "2026-11-29T13:12:29.574605+00:00",
       "label": "Weekly refresh — 29 Nov 2026",
