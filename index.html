@@ -1622,6 +1622,17 @@
     .trash-btns { display: flex; gap: 12px; flex-shrink: 0; }
     .yr-fields { display: flex; flex-wrap: wrap; gap: 0 10px; }
     .yr-fields .form-row { flex: 1 1 80px; }
+    .yr-cols { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 4px; }
+    .yr-col-btn {
+      padding: 4px 9px; border-radius: 20px; border: 1px solid var(--border-2);
+      background: transparent; color: var(--text-3); font-size: 0.72rem;
+      text-decoration: line-through; transition: all 0.15s; white-space: nowrap;
+    }
+    .yr-col-btn:hover { border-color: var(--text-2); color: var(--text); }
+    .yr-col-btn.active {
+      background: var(--owned-dim); border-color: var(--owned); color: var(--owned);
+      font-weight: 600; text-decoration: none;
+    }
     .yr-tools { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
     .yr-tools .admin-action-btn, .yr-bulk .admin-action-btn { flex: 0 0 auto; padding: 8px 12px; }
     .yr-bulk summary { cursor: pointer; font-size: 0.75rem; color: var(--text-2); margin-bottom: 6px; }
@@ -1725,6 +1736,11 @@
             <div class="form-row"><label for="yr-bronze">Bronze</label><input id="yr-bronze" type="number" min="0" class="search-input" /></div>
             <div class="form-row"><label for="yr-silver">Silver</label><input id="yr-silver" type="number" min="0" class="search-input" /></div>
             <div class="form-row"><label for="yr-gold">Gold</label><input id="yr-gold" type="number" min="0" class="search-input" /></div>
+          </div>
+          <div class="form-row">
+            <label>Collections in the draw</label>
+            <div class="yr-cols" id="yr-cols"></div>
+            <div class="gp-hint" id="yr-cols-hint"></div>
           </div>
           <div class="yr-tools">
             <button class="admin-action-btn" onclick="drawYearGames()">🎲 Draw up to 200</button>
@@ -4269,12 +4285,39 @@ let yrGames    = [];      // working roster: [{objectid, name}]
 let yrExisting = null;    // challenge_years/{year} doc if it exists
 let yrNote     = '';
 let yrInited   = false;
+let yrExcluded = new Set();   // collectors left out of the draw (remembered in this browser)
+let yrRemoved  = new Set();   // games removed from the working list: later draws skip them
+const YR_EXCLUDED_KEY = 'lc_draw_excluded';
 
 function openYearSection() {
   if (yrInited) return;
   yrInited = true;
+  try {
+    yrExcluded = new Set(JSON.parse(localStorage.getItem(YR_EXCLUDED_KEY) || '[]').filter(u => collectors.includes(u)));
+  } catch(e) {}
+  renderYearCollectors();
   document.getElementById('yr-year').value = (activeYear || new Date().getFullYear()) + 1;
   loadAdminYear();
+}
+
+// A game can be drawn while at least one collector still in the draw owns it
+const yrDrawable = g => g.owners.some(u => !yrExcluded.has(u));
+
+function toggleYearCollector(user) {
+  yrExcluded.has(user) ? yrExcluded.delete(user) : yrExcluded.add(user);
+  try { localStorage.setItem(YR_EXCLUDED_KEY, JSON.stringify([...yrExcluded])); } catch(e) {}
+  renderYearCollectors();
+}
+
+function renderYearCollectors() {
+  document.getElementById('yr-cols').innerHTML = collectors.map(u => {
+    const out = yrExcluded.has(u);
+    return `<button class="yr-col-btn${out ? '' : ' active'}" data-user="${esc(u)}" title="${out ? 'Left out of the draw: click to include' : 'In the draw: click to leave out'}" onclick="toggleYearCollector(this.dataset.user)">${esc(u)}</button>`;
+  }).join('');
+  const onlyTheirs = [...gameIndex().values()].filter(g => !yrDrawable(g)).length;
+  document.getElementById('yr-cols-hint').textContent = yrExcluded.size
+    ? `${yrExcluded.size} left out: ${onlyTheirs} games only they own can't be drawn. Games someone else also owns still can.`
+    : 'Click a name to leave that collection out of the draw.';
 }
 
 function yrYear() { return parseInt(document.getElementById('yr-year').value); }
@@ -4287,6 +4330,7 @@ async function loadAdminYear() {
   const year = yrYear();
   if (!(year >= 2020 && year <= 2100)) return;
   yrNote = '';
+  yrRemoved = new Set();
   try {
     const snap = await FS.getDoc(dbDoc(`challenge_years/${year}`));
     yrExisting = snap.exists() ? snap.data() : null;
@@ -4317,16 +4361,21 @@ function renderYearList() {
 
 function addYearGame(objectid, name) {
   if (yrGames.some(g => g.objectid === objectid)) return false;
+  yrRemoved.delete(objectid);   // added back by hand
   yrGames.push({ objectid, name });
   renderYearList();
   return true;
 }
 
-function removeYearGame(i) { yrGames.splice(i, 1); renderYearList(); }
+function removeYearGame(i) {
+  yrRemoved.add(yrGames[i].objectid);
+  yrGames.splice(i, 1);
+  renderYearList();
+}
 
 function clearYearGames() {
   if (yrGames.length && !confirm(`Clear all ${yrGames.length} games from the working list?`)) return;
-  yrGames = []; yrNote = '';
+  yrGames = []; yrNote = ''; yrRemoved = new Set();   // a fresh start
   renderYearList();
 }
 
@@ -4344,7 +4393,10 @@ async function drawYearGames() {
     });
   } catch(e) { dbFail(e); return; }
   const inList = new Set(yrGames.map(g => g.objectid));
-  const pool = [...gameIndex().values()].filter(g => !excluded.has(g.objectid) && !inList.has(g.objectid));
+  const candidates = [...gameIndex().values()].filter(g =>
+    !excluded.has(g.objectid) && !inList.has(g.objectid) && !yrRemoved.has(g.objectid));
+  const pool = candidates.filter(yrDrawable);
+  const ownersOut = candidates.length - pool.length;
   for (let i = pool.length - 1; i > 0; i--) {   // Fisher–Yates
     const j = Math.floor(Math.random() * (i + 1));
     [pool[i], pool[j]] = [pool[j], pool[i]];
@@ -4356,6 +4408,8 @@ async function drawYearGames() {
     (onRecord.length
       ? `Left out ${excluded.size} games from the ${onRecord.sort().join(', ')} roster${onRecord.length > 1 ? 's' : ''}.`
       : `No rosters on record for ${year - YEAR_COOLDOWN}–${year - 1}, so nothing was left out.`) +
+    (yrExcluded.size ? ` Left out ${ownersOut} games owned only by ${[...yrExcluded].join(', ')}.` : '') +
+    (yrRemoved.size ? ` Skipped ${yrRemoved.size} game${yrRemoved.size > 1 ? 's' : ''} you removed.` : '') +
     (picked.length < need ? ' Not enough eligible games for a full list.' : '');
   renderYearList();
 }
