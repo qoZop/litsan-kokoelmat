@@ -1219,6 +1219,7 @@
       padding-bottom: 12px; border-bottom: 1px solid var(--border);
     }
     .chal-filter-pills { display: flex; gap: 4px; }
+    #chal-years { flex-wrap: wrap; margin-bottom: 16px; }
     .chal-pill {
       padding: 5px 14px; border-radius: 20px;
       border: 1px solid var(--border-2); background: transparent;
@@ -1715,7 +1716,7 @@
           <div id="admin-trash-list"></div>
         </div>
         <div id="admin-sec-year" style="display:none">
-          <p class="admin-hint">Build a yearly Haaste roster: draw random games from every collection (games on the previous 5 years' rosters are left out), then trim and add by hand. <b>Save as historical</b> only records the list for the 5-year rule (e.g. to enter year 1). <b>Publish as active</b> makes it the Haaste tab for everyone.</p>
+          <p class="admin-hint">Build a yearly Haaste roster: draw random games from every collection (games on the previous 5 years' rosters are left out), then trim and add by hand. <b>Save list only</b> stores the list without publishing it: a past year shows up on the Haaste tab, a current or upcoming one stays hidden as a draft. <b>Publish</b> shows it to everyone. An upcoming year can be browsed right away and becomes the default on 1 January.</p>
           <div class="yr-fields">
             <div class="form-row"><label for="yr-year">Year</label><input id="yr-year" type="number" class="search-input" onchange="loadAdminYear()" /></div>
             <div class="form-row" style="flex:4 1 200px"><label for="yr-title">Title</label><input id="yr-title" class="search-input" maxlength="80" /></div>
@@ -1748,8 +1749,8 @@
         <button class="admin-action-btn primary" onclick="saveColors()">✓ Save</button>
       </div>
       <div class="admin-panel-footer" id="admin-footer-year" style="display:none">
-        <button class="admin-action-btn" onclick="saveYearHistorical()">💾 Save as historical</button>
-        <button class="admin-action-btn primary" onclick="publishYear()">🚀 Publish as active</button>
+        <button class="admin-action-btn" onclick="saveYearHistorical()">💾 Save list only</button>
+        <button class="admin-action-btn primary" onclick="publishYear()">🚀 Publish</button>
       </div>
     </div>
   </div>
@@ -2058,10 +2059,13 @@
   <!-- ── Challenge tab ─────────────────────────────────────────────── -->
   <div id="tab-challenge" style="display:none">
 
+    <!-- Year picker (filled by renderChalYears) -->
+    <div class="chal-filter-pills" id="chal-years"></div>
+
     <!-- Stats hero -->
     <div class="challenge-hero">
-      <div class="challenge-hero-title" id="chal-title">Satunnaishaaste 2026</div>
-      <div class="challenge-hero-sub">Random challenge — how many can we play?</div>
+      <div class="challenge-hero-title" id="chal-title">Satunnaishaaste</div>
+      <div class="challenge-hero-sub" id="chal-sub">Random challenge — how many can we play?</div>
       <div class="challenge-cards">
         <div class="challenge-card">
           <div class="challenge-card-label">Played</div>
@@ -2119,7 +2123,7 @@
       <div class="date-edit-name" id="date-edit-name"></div>
       <input type="date" class="date-input" id="date-input" />
       <div class="date-edit-btns">
-        <button class="date-save-btn"  onclick="setChalDateToday()">Today</button>
+        <button class="date-save-btn"  onclick="setChalDateToday()" id="date-today-btn">Today</button>
         <button class="date-save-btn"  onclick="saveChallengeDate()">Save</button>
         <button class="date-clear-btn" onclick="clearChallengeDate()">Clear</button>
         <button class="date-clear-btn" onclick="closeDatePopup()">Cancel</button>
@@ -2488,7 +2492,7 @@ function renderPage() {
     const isChal    = challengeSet.has(g.objectid);
     const chalPlayed = isChal && !!getChalPlayedDate(g.objectid);
     const chalBadge  = isChal
-      ? `<span class="chal-badge ${chalPlayed?'played':'unplayed'}" title="Satunnaishaaste 2026">${chalPlayed?'✓':'○'}</span>`
+      ? `<span class="chal-badge ${chalPlayed?'played':'unplayed'}" title="${escHtml(challengeData.title)}">${chalPlayed?'✓':'○'}</span>`
       : '';
 
     return `<tr>
@@ -2655,7 +2659,7 @@ function switchTab(tab) {
   if (tab === 'tables')    renderTables();
   if (tab === 'market')    renderMarket();
   if (tab === 'shops' && !shopInited) { initShops(); shopInited = true; }
-  if (tab === 'challenge') { renderChallengeStats(); renderChallengeTable(); }
+  if (tab === 'challenge' && viewData) renderChallengeTab();
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -3135,17 +3139,24 @@ async function resetColors() {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// CHALLENGE TAB  (live from Firestore: challenge_meta/current → challenge_years/{year}/games)
+// CHALLENGE TAB  (live from Firestore: challenge_years/{year} + …/games)
+//
+// The calendar decides the active year — nothing is switched by hand. The Haaste
+// tab can show any year (viewData); the Collection tab always uses the active one
+// (challengeData / challengeById / challengeSet).
 // ─────────────────────────────────────────────────────────────────────────────
-let challengeData      = null;        // { year, title, target, tiers, games: [{objectid, name, played_date}] }
-let challengeSet       = new Set();   // objectids of challenge games
-let challengeById      = new Map();   // objectid → game doc data
+let challengeData      = null;        // active year: { year, title, target, tiers, games: [{objectid, name, played_date}], byId }
+let challengeSet       = new Set();   // objectids of the active year's games
+let challengeById      = new Map();   // objectid → game, active year
+let viewData           = null;        // the year shown on the Haaste tab (same shape as challengeData)
 let activeYear         = null;
+let viewYear           = null;        // year picked on the Haaste tab; null = follow activeYear
+let chalYears          = new Map();   // year → challenge_years/{year} doc
+const chalGameDocs     = new Map();   // year → Map(objectid → game doc)
+const chalGameSubs     = new Map();   // year → promise, resolved once its game docs have loaded
 let chalFilter         = 'all';
 let chalAdminMode      = false;
 let chalEditingId      = null;
-let _chalGamesUnsub    = null;
-let _chalMetaUnsub     = null;
 // Legacy localStorage keys — only read once by migrateLocalStorage()
 const CHAL_OVERRIDE_KEY = 'lc_challenge_overrides';
 const CHAL_NAME_KEY     = 'lc_challenge_name_overrides';
@@ -3155,106 +3166,160 @@ function todayStr() {
   return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 }
 
-async function loadChallengeData() {
-  const fallbackYear = activeYear || new Date().getFullYear();
-  if (!fdb) {
-    challengeData = { year: fallbackYear, title: `Satunnaishaaste ${fallbackYear}`, tiers: {bronze:75, silver:100, gold:125}, games: [] };
-    return;
-  }
-  try {
-    const meta = await FS.getDoc(dbDoc('challenge_meta/current'));
-    activeYear = meta.exists() ? meta.data().activeYear : fallbackYear;
-    const yr   = await FS.getDoc(dbDoc(`challenge_years/${activeYear}`));
-    const y    = yr.exists() ? yr.data() : {};
-    challengeData = {
-      year:   activeYear,
-      title:  y.title || `Satunnaishaaste ${activeYear}`,
-      target: y.target,
-      tiers:  y.tiers || {bronze:75, silver:100, gold:125},
-      games:  [],
-    };
-    // Live subscription — every open tab sees played-marks as soon as they're saved
-    if (_chalGamesUnsub) _chalGamesUnsub();
-    await new Promise(resolve => {
-      _chalGamesUnsub = FS.onSnapshot(dbCol(`challenge_years/${activeYear}/games`), snap => {
-        setChallengeGames(snap.docs.map(d => d.data()));
-        onChallengeChanged();
-        resolve();
-      }, err => { console.error(err); resolve(); });
-    });
-    // A newly published year switches everyone over without a reload
-    if (!_chalMetaUnsub) {
-      _chalMetaUnsub = FS.onSnapshot(dbDoc('challenge_meta/current'), snap => {
-        const y = snap.data()?.activeYear;
-        if (y && y !== activeYear) loadChallengeData().then(onChallengeChanged);
-      });
-    }
-  } catch(e) {
-    console.error(e);
-    challengeData = { year: fallbackYear, title: `Satunnaishaaste ${fallbackYear}`, tiers: {bronze:75, silver:100, gold:125}, games: [] };
-  }
-  document.getElementById('tab-btn-challenge').textContent = `Haaste '${String(challengeData.year).slice(-2)}`;
+const thisYear = () => new Date().getFullYear();
+
+// Years that can be shown. Current and upcoming years need publishing (a title);
+// until then a saved list is only a draft.
+function visibleChalYears() {
+  return [...chalYears.values()].filter(y => y.title || y.year < thisYear()).map(y => y.year).sort();
 }
 
-function setChallengeGames(games) {
-  challengeData.games = games;
-  challengeById = new Map(games.map(g => [g.objectid, g]));
+// This year's challenge, or the latest earlier one if this year's isn't published yet
+function currentChalYear() {
+  const years = visibleChalYears();
+  return years.filter(y => y <= thisYear()).pop() ?? years[0] ?? thisYear();
+}
+
+// Built from the year's game_ids, so a list saved without game docs works too
+function buildChallenge(year) {
+  const y     = chalYears.get(year) || {};
+  const docs  = chalGameDocs.get(year);
+  const games = (y.game_ids || []).map(id => docs?.get(id) || { objectid: id, name: '', played_date: null });
+  return {
+    year,
+    title:  y.title || `Satunnaishaaste ${year}`,
+    target: y.target || games.length,
+    tiers:  y.tiers || null,
+    games,
+    byId:   new Map(games.map(g => [g.objectid, g])),
+  };
+}
+
+function refreshChallenge() {
+  const shownBefore = viewData?.year;
+  activeYear    = currentChalYear();
+  challengeData = buildChallenge(activeYear);
+  challengeById = challengeData.byId;
   challengeSet  = new Set(challengeById.keys());
+  if (viewYear === activeYear || !visibleChalYears().includes(viewYear)) viewYear = null;
+  viewData = viewYear ? buildChallenge(viewYear) : challengeData;
+  if (viewData.year !== shownBefore) closeDatePopup();   // it belongs to the previous year's list
+  if (chalYears.has(activeYear)) watchChalGames(activeYear);
+  document.getElementById('tab-btn-challenge').textContent = `Haaste '${String(activeYear).slice(-2)}`;
+}
+
+// Live subscription — every open tab sees played-marks as soon as they're saved
+function watchChalGames(year) {
+  if (!chalGameSubs.has(year)) chalGameSubs.set(year, new Promise(resolve => {
+    FS.onSnapshot(dbCol(`challenge_years/${year}/games`), snap => {
+      chalGameDocs.set(year, new Map(snap.docs.map(d => [d.id, d.data()])));
+      refreshChallenge();
+      onChallengeChanged();
+      resolve();
+    }, err => { console.error(err); resolve(); });
+  }));
+  return chalGameSubs.get(year);
+}
+
+async function loadChallengeData() {
+  refreshChallenge();   // empty until Firestore answers (or if it can't be reached)
+  if (!fdb) return;
+  await new Promise(resolve => {
+    FS.onSnapshot(dbCol('challenge_years'), snap => {
+      chalYears = new Map(snap.docs.map(d => [d.data().year, d.data()]));
+      refreshChallenge();
+      onChallengeChanged();
+      resolve();
+    }, err => { console.error(err); resolve(); });
+  });
+  if (chalYears.has(activeYear)) await watchChalGames(activeYear);
+  // Pages left open over New Year move to the new challenge by themselves
+  setInterval(() => {
+    if (currentChalYear() !== activeYear) { refreshChallenge(); onChallengeChanged(); }
+  }, 60000);
+}
+
+let _chalYearPick = null;
+async function setChalYear(year) {
+  _chalYearPick = year;
+  await watchChalGames(year);
+  if (_chalYearPick !== year) return;   // another year was picked meanwhile
+  viewYear = year;
+  refreshChallenge();
+  renderChallengeTab();
+}
+
+function renderChalYears() {
+  const years = visibleChalYears();
+  document.getElementById('chal-years').innerHTML = years.length < 2 ? '' : years.map(y =>
+    `<button class="chal-pill${y === viewData.year ? ' active' : ''}" onclick="setChalYear(${y})">${y}${y > thisYear() ? ' · upcoming' : ''}</button>`
+  ).join('');
+}
+
+function renderChallengeTab() {
+  renderChalYears();
+  renderChallengeStats();
+  renderChallengeTable();
 }
 
 function onChallengeChanged() {
-  if (currentTab === 'challenge') { renderChallengeStats(); renderChallengeTable(); }
+  if (currentTab === 'challenge') renderChallengeTab();
   else if (currentTab === 'collection' && filteredGames.length) renderPage();
 }
 
-function getChalPlayedDate(objectid) {
-  return challengeById.get(objectid)?.played_date || null;
+// Both lookups use the active year unless given another year's data
+function getChalPlayedDate(objectid, data = challengeData) {
+  return data.byId.get(objectid)?.played_date || null;
 }
 
 // Best available name for a challenge game, in priority order:
 // current collection name (same as the Collection tab) → stored name → stub
-function getChalName(objectid) {
+function getChalName(objectid, data = challengeData) {
   const coll = allGames.find(ag => ag.objectid === objectid);
   if (coll && coll.name) return coll.name;
-  const g = challengeById.get(objectid);
+  const g = data.byId.get(objectid);
   return g?.name || `[Unknown — ID ${objectid}]`;
 }
 
-function countChalPlayed() {
-  return (challengeData?.games || []).filter(g => !!g.played_date).length;
-}
+// A play in a past year may have no known date: stored as "YYYY-00-00"
+const isUnknownDate = date => date.endsWith('-00-00');
 
 async function saveChalGame(objectid, fields) {
+  const year = viewData.year;
+  // Lists saved without game docs get each one on its first edit
+  const data = chalGameDocs.get(year)?.has(objectid)
+    ? fields
+    : { objectid, name: collGame(objectid)?.name || '', played_date: null, ...fields };
   try {
-    await FS.updateDoc(dbDoc(`challenge_years/${activeYear}/games/${objectid}`), fields);
+    await FS.setDoc(dbDoc(`challenge_years/${year}/games/${objectid}`), data, { merge: true });
   } catch(e) { dbFail(e); }
 }
 
 // ── Stats ──────────────────────────────────────────────────────────────────
 function renderChallengeStats() {
-  if (!challengeData) return;
-  const games  = challengeData.games || [];
-  const target = challengeData.target || games.length;
-  const tiers  = challengeData.tiers  || {bronze:75, silver:100, gold:125};
-  const played = countChalPlayed();
+  const { year, title, target, tiers, games } = viewData;
+  const played = games.filter(g => g.played_date).length;
 
-  document.getElementById('chal-title').textContent = challengeData.title || `Satunnaishaaste ${challengeData.year}`;
+  document.getElementById('chal-title').textContent = title;
+  document.getElementById('chal-sub').textContent =
+      year > thisYear() ? `Upcoming — starts 1 January ${year}`
+    : year < activeYear ? 'Past challenge'
+    : 'Random challenge — how many can we play?';
   document.getElementById('chal-stat-played').textContent     = played;
   document.getElementById('chal-stat-played-sub').textContent = `of ${target} games`;
 
   // Days elapsed in the challenge year
-  const year     = challengeData.year || new Date().getFullYear();
   const start    = new Date(year, 0, 1);
   const end      = new Date(year+1, 0, 1);
   const now      = new Date();
-  const elapsed  = Math.max(0, Math.min(Math.floor((now - start) / 86400000), 365));
   const totalDays= Math.round((end - start) / 86400000);
+  const elapsed  = Math.max(0, Math.min(Math.floor((now - start) / 86400000), totalDays));
   document.getElementById('chal-stat-days').textContent     = elapsed;
   document.getElementById('chal-stat-days-sub').textContent = `of ${totalDays} days (${(elapsed/totalDays*100).toFixed(1)}%)`;
 
   // Tier bars
   const tierContainer = document.getElementById('chal-tiers');
-  tierContainer.innerHTML = Object.entries(tiers).map(([name, goal]) => {
+  tierContainer.innerHTML = Object.entries(tiers || {}).map(([name, goal]) => {
     const ratio    = goal ? played / goal : 0;
     const barPct   = Math.min(100, ratio * 100);
     const pctLabel = Math.round(ratio * 100);
@@ -3288,15 +3353,18 @@ function setChalSort(asc, desc) {
 }
 
 function renderChallengeTable() {
-  if (!challengeData) return;
-  const games  = (challengeData.games || []).slice();
+  if (!viewData) return;
+  const games  = viewData.games;
+  const nameOf = oid => getChalName(oid, viewData);
+  const dateOf = oid => getChalPlayedDate(oid, viewData);
+  const canMark = chalAdminMode && viewData.year <= thisYear();   // an upcoming list has no plays yet
   const sort   = document.getElementById('chal-sort')?.value || 'name-asc';
   const tbody  = document.getElementById('chal-tbody');
   const empty  = document.getElementById('chal-empty');
 
   // Filter
   let filtered = games.filter(g => {
-    const played = !!getChalPlayedDate(g.objectid);
+    const played = !!dateOf(g.objectid);
     if (chalFilter === 'played')   return played;
     if (chalFilter === 'unplayed') return !played;
     return true;
@@ -3304,8 +3372,8 @@ function renderChallengeTable() {
 
   // Sort
   filtered.sort((a, b) => {
-    const na = getChalName(a.objectid), nb = getChalName(b.objectid);
-    const da = getChalPlayedDate(a.objectid), db = getChalPlayedDate(b.objectid);
+    const na = nameOf(a.objectid), nb = nameOf(b.objectid);
+    const da = dateOf(a.objectid), db = dateOf(b.objectid);
     if (sort === 'name-asc')      return na.localeCompare(nb);
     if (sort === 'name-desc')     return nb.localeCompare(na);
     if (sort === 'date-asc')      return (da||'9999') < (db||'9999') ? -1 : 1;
@@ -3332,16 +3400,16 @@ function renderChallengeTable() {
 
   tbody.innerHTML = filtered.map(g => {
     const oid     = g.objectid;
-    const name    = getChalName(oid);
-    const date    = getChalPlayedDate(oid);
+    const name    = nameOf(oid);
+    const date    = dateOf(oid);
     const played  = !!date;
-    const badgeCls = `chal-badge ${played?'played':'unplayed'}${chalAdminMode ? ' toggle' : ''}`;
-    const badge   = chalAdminMode
-      ? `<span class="${badgeCls}" title="${played?'Click to mark as not played':'Click to mark as played today'}" onclick="toggleChalPlayed('${oid}')">${played?'✓':'○'}</span>`
+    const badgeCls = `chal-badge ${played?'played':'unplayed'}${canMark ? ' toggle' : ''}`;
+    const badge   = canMark
+      ? `<span class="${badgeCls}" title="${played?'Click to mark as not played':viewData.year === thisYear() ? 'Click to mark as played today' : 'Click to mark as played (no date)'}" onclick="toggleChalPlayed('${oid}')">${played?'✓':'○'}</span>`
       : `<span class="${badgeCls}">${played?'✓':'○'}</span>`;
-    const dateStr = date ? new Date(date+'T00:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}) : '—';
+    const dateStr = date ? isUnknownDate(date) ? 'date unknown' : new Date(date+'T00:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}) : '—';
     const dateClass = played ? 'played-date-cell' : 'played-date-cell empty';
-    const editAttr  = chalAdminMode ? ` class="${dateClass} editable" data-oid="${oid}" data-name="${escHtml(name)}" onclick="openDateEdit(this.dataset.oid,this.dataset.name,this)"` : ` class="${dateClass}"`;
+    const editAttr  = canMark ? ` class="${dateClass} editable" data-oid="${oid}" data-name="${escHtml(name)}" onclick="openDateEdit(this.dataset.oid,this.dataset.name,this)"` : ` class="${dateClass}"`;
 
     // Owner pills from collection data
     const collGame = allGames.find(ag => ag.objectid === oid);
@@ -3359,7 +3427,7 @@ function renderChallengeTable() {
     return `<tr>
       <td class="game-name">${badge}<a href="https://boardgamegeek.com/boardgame/${oid}" target="_blank" rel="noopener">${escHtml(name)}</a>${nameEdit}<span class="shop-ico" title="Find in shops" data-name="${escHtml(name)}" onclick="shopSearchFor(this.dataset.name)">🛒</span></td>
       <td><div class="owner-pills">${pills}</div></td>
-      <td${editAttr}>${chalAdminMode && played ? '✏ ' : ''}${dateStr}</td>
+      <td${editAttr}>${canMark && played ? '✏ ' : ''}${dateStr}</td>
     </tr>`;
   }).join('');
 
@@ -3371,14 +3439,16 @@ function renderChallengeTable() {
 // ── Admin: quick actions ───────────────────────────────────────────────────
 function toggleChalPlayed(objectid) {
   if (!chalAdminMode) return;
-  const playing = !getChalPlayedDate(objectid);
+  const { year } = viewData;
+  const playing = !getChalPlayedDate(objectid, viewData);
   closeDatePopup();
-  saveChalGame(objectid, { played_date: playing ? todayStr() : null });
+  const date = year === thisYear() ? todayStr() : `${year}-00-00`;
+  saveChalGame(objectid, { played_date: playing ? date : null });
 }
 
 function editChalName(objectid) {
   if (!chalAdminMode) return;
-  const current = challengeById.get(objectid)?.name || getChalName(objectid);
+  const current = viewData.byId.get(objectid)?.name || getChalName(objectid, viewData);
   const next = prompt(`Stored name for BGG ID ${objectid}\n(used when the game is no longer in anyone's collection):`, current);
   if (next === null) return;
   const trimmed = next.trim().slice(0, 200);
@@ -3407,9 +3477,14 @@ function toggleChallengeAdmin() {
 // ── Date edit popup ────────────────────────────────────────────────────────
 function openDateEdit(objectid, name, cell) {
   chalEditingId = objectid;
-  const existing = getChalPlayedDate(objectid);
+  const existing = getChalPlayedDate(objectid, viewData);
+  const { year } = viewData;
+  const input = document.getElementById('date-input');
   document.getElementById('date-edit-name').textContent = name;
-  document.getElementById('date-input').value = existing || '';
+  input.min   = `${year}-01-01`;
+  input.max   = `${year}-12-31`;
+  input.value = existing && !isUnknownDate(existing) ? existing : '';
+  document.getElementById('date-today-btn').style.display = year === thisYear() ? '' : 'none';
   const popup = document.getElementById('date-edit-popup');
   popup.style.display = 'block';
   // Position near cell
@@ -3432,8 +3507,10 @@ function setChalDateToday() {
 
 function saveChallengeDate() {
   if (!chalEditingId) return;
-  const val = document.getElementById('date-input').value;
+  const input = document.getElementById('date-input');
+  const val = input.value;
   if (!val) { clearChallengeDate(); return; }
+  if (!input.reportValidity()) return;   // outside the challenge year
   const oid = chalEditingId;
   closeDatePopup();
   saveChalGame(oid, { played_date: val });
@@ -4200,8 +4277,7 @@ function openYearSection() {
 function yrYear() { return parseInt(document.getElementById('yr-year').value); }
 
 function yearGameName(oid, year) {
-  if (year === activeYear && challengeById.has(oid)) return getChalName(oid);
-  return collGame(oid)?.name || `[Unknown — ID ${oid}]`;
+  return collGame(oid)?.name || chalGameDocs.get(year)?.get(oid)?.name || `[Unknown — ID ${oid}]`;
 }
 
 async function loadAdminYear() {
@@ -4225,7 +4301,7 @@ function renderYearList() {
   const year = yrYear();
   const saved = !yrExisting ? 'not saved yet'
     : year === activeYear ? 'the active challenge'
-    : yrExisting.title ? 'published earlier' : 'saved as historical';
+    : yrExisting.title ? 'published' : year < thisYear() ? 'list saved' : 'draft, not published';
   document.getElementById('yr-status').innerHTML =
     `<b>${yrGames.length}</b> games · ${year}: ${saved}${yrNote ? `<br>${esc(yrNote)}` : ''}`;
   document.getElementById('yr-list').innerHTML = yrGames.map((g, i) => `
@@ -4320,10 +4396,10 @@ async function saveYearHistorical() {
   if (!(year >= 2020 && year <= 2100)) { alert('Enter a year first.'); return; }
   if (!yrGames.length) { alert('The list is empty.'); return; }
   if (yrExisting?.title) {
-    alert(`${year} was published as an active challenge. Its roster can only be changed with Publish.`);
+    alert(`${year} has been published. Its roster can only be changed with Publish.`);
     return;
   }
-  if (!confirm(`Save ${yrGames.length} games as the ${year} roster (historical, for the ${YEAR_COOLDOWN}-year rule)?`)) return;
+  if (!confirm(`Save ${yrGames.length} games as the ${year} roster without publishing it?`)) return;
   try {
     await FS.setDoc(dbDoc(`challenge_years/${year}`), { year, game_ids: yrGames.map(g => g.objectid) });
     yrExisting = { year, game_ids: yrGames.map(g => g.objectid) };
@@ -4344,10 +4420,11 @@ async function publishYear() {
   if (!yrGames.length) { alert('The list is empty.'); return; }
   if (yrGames.length !== YEAR_ROSTER_SIZE &&
       !confirm(`The list has ${yrGames.length} games, not ${YEAR_ROSTER_SIZE}. Publish anyway?`)) return;
-  const replacing = year === activeYear
-    ? 'Played dates of games that stay on the list are kept.'
-    : `This replaces "${challengeData?.title}" on the Haaste tab.`;
-  if (!confirm(`Publish "${title}" (${yrGames.length} games) as the active Haaste for everyone?\n\n${replacing}`)) return;
+  const when = year > thisYear() ? `Everyone can browse it right away. It becomes the default on 1 January ${year}.`
+    : year === thisYear() ? `It's the default on the Haaste tab.`
+    : 'It can be browsed on the Haaste tab as a past year.';
+  const kept = chalYears.has(year) ? '\nPlayed dates of games that stay on the list are kept.' : '';
+  if (!confirm(`Publish "${title}" (${yrGames.length} games) for everyone?\n\n${when}${kept}`)) return;
 
   try {
     const ids  = yrGames.map(g => g.objectid);
@@ -4359,12 +4436,9 @@ async function publishYear() {
       played_date: prev.get(g.objectid)?.played_date || null,
     })));
     prev.forEach((_, id) => { if (!ids.includes(id)) ops.push(b => b.delete(dbDoc(`challenge_years/${year}/games/${id}`))); });
-    ops.push(b => b.set(dbDoc('challenge_meta/current'), { activeYear: year }));   // last: the switch-over
-    await commitOps(ops);
-    await loadChallengeData();
-    onChallengeChanged();
+    await commitOps(ops);   // the live subscription updates the Haaste tab
     yrExisting = { year, title, target: ids.length, tiers, game_ids: ids };
-    yrNote = `Published — ${title} is now the active Haaste.`;
+    yrNote = `Published — ${title} is on the Haaste tab.`;
     renderYearList();
   } catch(e) { dbFail(e); }
 }

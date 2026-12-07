@@ -69,7 +69,7 @@ BGG_API_TOKEN=...      # bearer token for the BGG API; enables lighter rate limi
 
 - **Add or remove a collector** — update the `USERNAMES` list in `scripts/fetch_collections.py`, `scripts/compare_csv.py`, and `scripts/backfill_changelog.py` (all three), then run a full fetch. `index.html` reads the collector list from `collection.json` and needs no change.
 - **Change the site password or admin PIN** — run `python3 scripts/generate_password_hash.py` and paste the hash into `PASSWORD_HASH` / `ADMIN_PIN_HASH` in `index.html`.
-- **Set up the yearly play challenge** — in the site, ⚙ → admin PIN → *Haaste year*: draw 200 random games (games from the previous 5 years' rosters are excluded), adjust by hand, then *Publish as active*. Played dates are marked in the Haaste tab's admin mode and saved straight to Firestore.
+- **Set up the yearly play challenge** — in the site, ⚙ → admin PIN → *Haaste year*: draw 200 random games (games from the previous 5 years' rosters are excluded), adjust by hand, then *Publish*. An upcoming year can be browsed right away and becomes the default on 1 January. Played dates are marked in the Haaste tab's admin mode and saved straight to Firestore.
 - **Change what the database accepts** — edit `firestore.rules` and run `firebase deploy --only firestore:rules`.
 
 ## Notes
