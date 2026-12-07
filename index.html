@@ -3317,9 +3317,12 @@ function renderChallengeStats() {
   document.getElementById('chal-stat-days').textContent     = elapsed;
   document.getElementById('chal-stat-days-sub').textContent = `of ${totalDays} days (${(elapsed/totalDays*100).toFixed(1)}%)`;
 
-  // Tier bars
+  // Tier bars — fixed order (Firestore doesn't keep a map's key order)
+  const TIER_ORDER = ['bronze', 'silver', 'gold'];
   const tierContainer = document.getElementById('chal-tiers');
-  tierContainer.innerHTML = Object.entries(tiers || {}).map(([name, goal]) => {
+  tierContainer.innerHTML = Object.entries(tiers || {})
+    .sort(([a], [b]) => TIER_ORDER.indexOf(a) - TIER_ORDER.indexOf(b))
+    .map(([name, goal]) => {
     const ratio    = goal ? played / goal : 0;
     const barPct   = Math.min(100, ratio * 100);
     const pctLabel = Math.round(ratio * 100);
