@@ -1,0 +1,29 @@
+name: Telegram posts
+
+on:
+  schedule:
+    - cron: "3-59/10 * * * *"   # Every 10 minutes (GitHub often starts these late)
+  workflow_dispatch:
+    inputs:
+      test:
+        description: Only send a test message to the group
+        type: boolean
+        default: false
+
+permissions:
+  contents: write   # the telegram-state branch
+
+concurrency:
+  group: telegram-posts
+
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Post new items
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID:   ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python3 scripts/telegram_notify.py ${{ inputs.test && '--test' || '' }}
