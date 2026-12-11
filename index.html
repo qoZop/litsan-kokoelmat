@@ -1582,6 +1582,17 @@
     .form-error { color: #c0605a; font-size: 0.75rem; min-height: 16px; }
     .form-btns { display: flex; gap: 8px; margin-top: 10px; }
 
+    /* In-page dialog (stands in for alert / confirm / prompt) */
+    #ask-overlay { z-index: 400; }
+    .ask-box { max-width: 380px; }
+    .ask-msg {
+      font-size: 0.9rem; line-height: 1.45; color: var(--text);
+      white-space: pre-wrap; overflow-wrap: anywhere; user-select: text;
+      margin-bottom: 14px;
+    }
+    .ask-box .admin-action-btn.danger { background: rgba(192,96,90,0.15); border-color: #8a4440; color: #e07a73; }
+    .ask-box .admin-action-btn.danger:hover { background: rgba(192,96,90,0.28); }
+
     /* Game picker (autocomplete over the collection) */
     .gp-wrap { position: relative; }
     .gp-list {
@@ -1822,6 +1833,18 @@
       <div class="form-btns">
         <button class="admin-action-btn" onclick="closeTableForm()">Cancel</button>
         <button class="admin-action-btn primary" id="tf-save" onclick="saveTableForm()">✓ Save</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── In-page dialog (askConfirm / askText / tell) ──────────────── -->
+  <div id="ask-overlay" class="form-overlay" style="display:none" onclick="if(event.target===this)askCancel()">
+    <div class="form-box ask-box" role="dialog" aria-modal="true">
+      <div class="ask-msg" id="ask-msg"></div>
+      <div class="form-row" id="ask-input-row"><input id="ask-input" class="search-input" maxlength="200" /></div>
+      <div class="form-btns">
+        <button class="admin-action-btn" id="ask-cancel" onclick="askCancel()">Cancel</button>
+        <button class="admin-action-btn primary" id="ask-ok" onclick="askOk()">OK</button>
       </div>
     </div>
   </div>
@@ -3143,7 +3166,7 @@ async function saveColors() {
 }
 
 async function resetColors() {
-  if (!confirm('Reset every collector to the default colour — for everyone?')) return;
+  if (!await askConfirm('Reset every collector to the default colour — for everyone?', 'Reset')) return;
   try {
     await FS.setDoc(dbDoc('settings/colours'), {});
     sharedColours = {};
@@ -3465,10 +3488,10 @@ function toggleChalPlayed(objectid) {
   saveChalGame(objectid, { played_date: playing ? date : null });
 }
 
-function editChalName(objectid) {
+async function editChalName(objectid) {
   if (!chalAdminMode) return;
   const current = viewData.byId.get(objectid)?.name || getChalName(objectid, viewData);
-  const next = prompt(`Stored name for BGG ID ${objectid}\n(used when the game is no longer in anyone's collection):`, current);
+  const next = await askText(`Stored name for BGG ID ${objectid}\n(used when the game is no longer in anyone's collection):`, current);
   if (next === null) return;
   const trimmed = next.trim().slice(0, 200);
   if (trimmed && trimmed !== current) saveChalGame(objectid, { name: trimmed });
@@ -3586,6 +3609,50 @@ function openPinModal(callback) {
   setTimeout(() => input.focus(), 50);
 }
 
+// ── In-page dialogs ────────────────────────────────────────────────────────
+// Never use native alert/confirm/prompt: some mobile in-app browsers (e.g. a
+// link opened from Telegram in a custom tab) suppress them silently, so
+// confirm() returns false with no dialog shown and the action just doesn't run.
+// These resolve to: askConfirm → true/false, askText → string/null, tell → true.
+let _ask = null;   // { resolve, text } of the open dialog
+
+function openAsk(msg, { text = null, ok = 'OK', cancel = 'Cancel', danger = false } = {}) {
+  if (_ask) closeAsk(_ask.text === null ? false : null);   // a newer dialog replaces an open one
+  const input = document.getElementById('ask-input');
+  const okBtn = document.getElementById('ask-ok');
+  const cnBtn = document.getElementById('ask-cancel');
+  document.getElementById('ask-msg').textContent = msg;
+  document.getElementById('ask-input-row').style.display = text === null ? 'none' : '';
+  input.value = text ?? '';
+  okBtn.textContent = ok;
+  okBtn.classList.toggle('danger', danger);
+  okBtn.classList.toggle('primary', !danger);
+  cnBtn.textContent = cancel || '';
+  cnBtn.style.display = cancel ? '' : 'none';
+  document.getElementById('ask-overlay').style.display = 'flex';
+  setTimeout(() => (text === null ? okBtn : input).focus(), 50);
+  return new Promise(resolve => { _ask = { resolve, text }; });
+}
+function closeAsk(value) {
+  if (!_ask) return;
+  const { resolve } = _ask;
+  _ask = null;
+  document.getElementById('ask-overlay').style.display = 'none';
+  resolve(value);
+}
+function askOk()     { if (_ask) closeAsk(_ask.text === null ? true : document.getElementById('ask-input').value); }
+function askCancel() { if (_ask) closeAsk(_ask.text === null ? false : null); }
+
+const askConfirm = (msg, ok = 'OK', danger = false) => openAsk(msg, { ok, danger });
+const askText    = (msg, value = '') => openAsk(msg, { text: String(value ?? '') });
+const tell       = msg => openAsk(msg, { cancel: '' });
+
+document.addEventListener('keydown', e => {
+  if (!_ask) return;
+  if (e.key === 'Escape') { e.preventDefault(); askCancel(); }
+  else if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); askOk(); }
+});
+
 // ─────────────────────────────────────────────────────────────────────────────
 // FIRESTORE — SDK loaded on demand from gstatic (no bundler)
 // ─────────────────────────────────────────────────────────────────────────────
@@ -3607,7 +3674,7 @@ const dbCol = path => FS.collection(fdb, path);
 
 function dbFail(e) {
   console.error(e);
-  alert('Saving failed — ' + (e?.code || e?.message || e) + '\nCheck your connection and try again.');
+  tell('Saving failed — ' + (e?.code || e?.message || e) + '\nCheck your connection and try again.');
 }
 
 // Run a list of batch operations in chunks (Firestore caps a batch at 500 writes)
@@ -3668,17 +3735,17 @@ function setMyName(n) { try { localStorage.setItem(MY_NAME_KEY, n); } catch(e) {
 function rememberName(n) { if (n && !getMyName()) setMyName(n); }
 
 // Name for the change log — remembered, or asked once
-function whoAmI() {
+async function whoAmI() {
   let n = getMyName();
   if (!n) {
-    n = (prompt('Your name (shown in the change log):') || '').trim().slice(0, 60);
+    n = ((await askText('Your name (shown in the change log):')) || '').trim().slice(0, 60);
     if (n) setMyName(n);
   }
   return n;
 }
 
-function changeMyName() {
-  const n = prompt('Your name — pre-filled in forms and used in change logs:', getMyName());
+async function changeMyName() {
+  const n = await askText('Your name — pre-filled in forms and used in change logs:', getMyName());
   if (n === null) return;
   setMyName(n.trim().slice(0, 60));
 }
@@ -3760,8 +3827,8 @@ async function softDelete(coll, id, reason, by) {
 }
 
 async function removeItem(coll, id, label) {
-  if (!confirm(`Remove this ${label}? (The admin can still restore it.)`)) return;
-  const by = whoAmI();
+  if (!await askConfirm(`Remove this ${label}? (The admin can still restore it.)`, 'Remove', true)) return;
+  const by = await whoAmI();
   if (!by) return;
   try { await softDelete(coll, id, 'removed', by); } catch(e) { dbFail(e); }
 }
@@ -4115,7 +4182,7 @@ async function joinTable(id) {
       });
       return null;
     });
-    if (problem) alert(problem);
+    if (problem) tell(problem);
     else { if (input) input.value = ''; rememberName(name); }
   } catch(e) { dbFail(e); }
 }
@@ -4123,8 +4190,8 @@ async function joinTable(id) {
 async function leaveTable(id, idx) {
   const t = tableDocs.find(x => x.id === id);
   const name = t?.players[idx];
-  if (!name || !confirm(`Remove ${name} from this table?`)) return;
-  const by = whoAmI();
+  if (!name || !await askConfirm(`Remove ${name} from this table?`, 'Remove', true)) return;
+  const by = await whoAmI();
   if (!by) return;
   try {
     await FS.runTransaction(fdb, async tx => {
@@ -4256,7 +4323,7 @@ async function restoreItem(coll, id) {
   if (coll === 'tables') {
     const t = tableDocs.find(x => x.id === id);
     if (t && tsDate(t.starts_at).getTime() <= Date.now() - DAY_MS) {
-      alert('This table was more than a day ago, so it would be archived again straight away.');
+      tell('This table was more than a day ago, so it would be archived again straight away.');
       return;
     }
     autoArchived.delete(id);
@@ -4270,7 +4337,7 @@ async function restoreItem(coll, id) {
 }
 
 async function purgeItem(coll, id) {
-  if (!confirm('Delete permanently? This cannot be undone.')) return;
+  if (!await askConfirm('Delete permanently? This cannot be undone.', 'Delete', true)) return;
   try { await FS.deleteDoc(dbDoc(`${coll}/${id}`)); } catch(e) { dbFail(e); }
 }
 
@@ -4373,15 +4440,15 @@ function removeYearGame(i) {
   renderYearList();
 }
 
-function clearYearGames() {
-  if (yrGames.length && !confirm(`Clear all ${yrGames.length} games from the working list?`)) return;
+async function clearYearGames() {
+  if (yrGames.length && !await askConfirm(`Clear all ${yrGames.length} games from the working list?`)) return;
   yrGames = []; yrNote = ''; yrRemoved = new Set();   // a fresh start
   renderYearList();
 }
 
 async function drawYearGames() {
   const year = yrYear();
-  if (!(year >= 2020 && year <= 2100)) { alert('Enter a year first.'); return; }
+  if (!(year >= 2020 && year <= 2100)) { tell('Enter a year first.'); return; }
   const excluded = new Set(), onRecord = [];
   try {
     const snaps = await Promise.all(Array.from({ length: YEAR_COOLDOWN }, (_, k) =>
@@ -4450,13 +4517,13 @@ function bulkAddYearGames() {
 
 async function saveYearHistorical() {
   const year = yrYear();
-  if (!(year >= 2020 && year <= 2100)) { alert('Enter a year first.'); return; }
-  if (!yrGames.length) { alert('The list is empty.'); return; }
+  if (!(year >= 2020 && year <= 2100)) { tell('Enter a year first.'); return; }
+  if (!yrGames.length) { tell('The list is empty.'); return; }
   if (yrExisting?.title) {
-    alert(`${year} has been published. Its roster can only be changed with Publish.`);
+    tell(`${year} has been published. Its roster can only be changed with Publish.`);
     return;
   }
-  if (!confirm(`Save ${yrGames.length} games as the ${year} roster without publishing it?`)) return;
+  if (!await askConfirm(`Save ${yrGames.length} games as the ${year} roster without publishing it?`)) return;
   try {
     await FS.setDoc(dbDoc(`challenge_years/${year}`), { year, game_ids: yrGames.map(g => g.objectid) });
     yrExisting = { year, game_ids: yrGames.map(g => g.objectid) };
@@ -4473,15 +4540,15 @@ async function publishYear() {
     silver: parseInt(val('yr-silver')) || 0,
     gold:   parseInt(val('yr-gold'))   || 0,
   };
-  if (!(year >= 2020 && year <= 2100)) { alert('Enter a year first.'); return; }
-  if (!yrGames.length) { alert('The list is empty.'); return; }
+  if (!(year >= 2020 && year <= 2100)) { tell('Enter a year first.'); return; }
+  if (!yrGames.length) { tell('The list is empty.'); return; }
   if (yrGames.length !== YEAR_ROSTER_SIZE &&
-      !confirm(`The list has ${yrGames.length} games, not ${YEAR_ROSTER_SIZE}. Publish anyway?`)) return;
+      !await askConfirm(`The list has ${yrGames.length} games, not ${YEAR_ROSTER_SIZE}. Publish anyway?`)) return;
   const when = year > thisYear() ? `Everyone can browse it right away. It becomes the default on 1 January ${year}.`
     : year === thisYear() ? `It's the default on the Haaste tab.`
     : 'It can be browsed on the Haaste tab as a past year.';
   const kept = chalYears.has(year) ? '\nPlayed dates of games that stay on the list are kept.' : '';
-  if (!confirm(`Publish "${title}" (${yrGames.length} games) for everyone?\n\n${when}${kept}`)) return;
+  if (!await askConfirm(`Publish "${title}" (${yrGames.length} games) for everyone?\n\n${when}${kept}`, 'Publish')) return;
 
   try {
     const ids  = yrGames.map(g => g.objectid);
@@ -4643,7 +4710,7 @@ function openAllShops() {
   let opened = 0;
   links.forEach(u => { if (window.open(u, '_blank', 'noopener')) opened++; });
   if (opened < links.length) {
-    alert(`Opened ${opened} of ${links.length} tabs.\nYour browser blocked the rest — allow pop-ups for this site, or use "Copy links".`);
+    tell(`Opened ${opened} of ${links.length} tabs.\nYour browser blocked the rest — allow pop-ups for this site, or use "Copy links".`);
   }
 }
 
@@ -4651,8 +4718,8 @@ function copyShopLinks() {
   const links = (window._shopLinks || []).join('\n');
   if (!links) return;
   navigator.clipboard.writeText(links)
-    .then(() => alert('Store search links copied to clipboard.'))
-    .catch(() => prompt('Copy these links:', links));
+    .then(() => tell('Store search links copied to clipboard.'))
+    .catch(() => tell('Copy these links:\n\n' + links));
 }
 
 // Jump to the Shops tab with a game name pre-filled and searched (used by the
