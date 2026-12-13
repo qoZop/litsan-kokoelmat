@@ -1,6 +1,205 @@
 {
   "entries": [
     {
+      "id": "20261213190554-refresh",
+      "date": "2026-12-13T19:05:54.389806+00:00",
+      "label": "Weekly refresh — 13 Dec 2026",
+      "source": "refresh",
+      "stats": {
+        "collectors_changed": 6,
+        "games_added": 23,
+        "games_removed": 14
+      },
+      "changes": [
+        {
+          "collector": "asaarto",
+          "added": [
+            {
+              "objectid": "406232",
+              "name": "How to Save a World"
+            }
+          ],
+          "removed": [
+            {
+              "objectid": "194880",
+              "name": "Dream Home"
+            },
+            {
+              "objectid": "15852",
+              "name": "Electro"
+            },
+            {
+              "objectid": "215840",
+              "name": "EXIT: The Game – The Forbidden Castle"
+            },
+            {
+              "objectid": "16142",
+              "name": "Geisterwäldchen"
+            },
+            {
+              "objectid": "1502",
+              "name": "Hotel"
+            },
+            {
+              "objectid": "183251",
+              "name": "Karuba"
+            },
+            {
+              "objectid": "331652",
+              "name": "Mazescape: Ariadne"
+            },
+            {
+              "objectid": "183264",
+              "name": "Spookies"
+            },
+            {
+              "objectid": "12346",
+              "name": "Spooky Stairs"
+            }
+          ]
+        },
+        {
+          "collector": "jutapo",
+          "added": [
+            {
+              "objectid": "359234",
+              "name": "Air Mail"
+            },
+            {
+              "objectid": "340897",
+              "name": "Resurgence"
+            },
+            {
+              "objectid": "462192",
+              "name": "The Crew: Journey to the Ends of the Earth"
+            }
+          ],
+          "removed": []
+        },
+        {
+          "collector": "Luonto",
+          "added": [
+            {
+              "objectid": "312484",
+              "name": "Lost Ruins of Arnak"
+            },
+            {
+              "objectid": "33759",
+              "name": "Omega Centauri"
+            },
+            {
+              "objectid": "155624",
+              "name": "Specter Ops"
+            },
+            {
+              "objectid": "429293",
+              "name": "The Lord of the Rings: The Fellowship of the Ring – Trick-Taking Game"
+            }
+          ],
+          "removed": []
+        },
+        {
+          "collector": "Marttapa",
+          "added": [
+            {
+              "objectid": "413260",
+              "name": "Botanicus"
+            },
+            {
+              "objectid": "416851",
+              "name": "Castle Combo"
+            },
+            {
+              "objectid": "400602",
+              "name": "Civolution"
+            },
+            {
+              "objectid": "322289",
+              "name": "Darwin's Journey"
+            },
+            {
+              "objectid": "299684",
+              "name": "Khôra: Rise of an Empire"
+            },
+            {
+              "objectid": "118247",
+              "name": "Lucky Numbers"
+            },
+            {
+              "objectid": "445476",
+              "name": "Off With Their Heads!"
+            },
+            {
+              "objectid": "399941",
+              "name": "River of Gold"
+            },
+            {
+              "objectid": "227515",
+              "name": "Riverboat"
+            },
+            {
+              "objectid": "324711",
+              "name": "Schadenfreude"
+            },
+            {
+              "objectid": "306709",
+              "name": "The Night Cage"
+            },
+            {
+              "objectid": "385529",
+              "name": "The Vale of Eternity"
+            },
+            {
+              "objectid": "402310",
+              "name": "Town 77"
+            }
+          ],
+          "removed": []
+        },
+        {
+          "collector": "Tatunen",
+          "added": [
+            {
+              "objectid": "419195",
+              "name": "Fishing"
+            },
+            {
+              "objectid": "318243",
+              "name": "Hitster"
+            }
+          ],
+          "removed": [
+            {
+              "objectid": "176165",
+              "name": "Dale of Merchants"
+            },
+            {
+              "objectid": "436126",
+              "name": "Finspan"
+            },
+            {
+              "objectid": "212695",
+              "name": "Invasion: Free State"
+            },
+            {
+              "objectid": "354570",
+              "name": "Undaunted: Stalingrad"
+            }
+          ]
+        },
+        {
+          "collector": "_wjr_",
+          "added": [],
+          "removed": [
+            {
+              "objectid": "270871",
+              "name": "Agemonia"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "id": "20261206130851-refresh",
       "date": "2026-12-06T13:08:51.946523+00:00",
       "label": "Weekly refresh — 06 Dec 2026",
