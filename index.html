@@ -1212,6 +1212,17 @@
     }
     .tier-meta.done { color: var(--owned); font-weight: 700; }
 
+    /* Challenge rules (collapsible) */
+    .chal-rules {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius-lg); padding: 12px 18px; margin-bottom: 24px;
+    }
+    .chal-rules summary { cursor: pointer; font-size: 0.85rem; font-weight: 600; color: var(--accent); }
+    .chal-rules ul { margin: 12px 0 2px; padding-left: 18px; color: var(--text-2); font-size: 0.9rem; line-height: 1.55; }
+    .chal-rules li { margin-bottom: 7px; }
+    .chal-rules li::marker { color: var(--accent-dim); }
+    .chal-rules b { color: var(--text); font-weight: 600; }
+
     /* Challenge controls bar */
     .challenge-controls {
       display: flex; align-items: center; gap: 10px;
@@ -2119,6 +2130,18 @@
       </div>
       <div class="tier-rows" id="chal-tiers"></div>
     </div>
+
+    <!-- Rules (same for every year) -->
+    <details class="chal-rules">
+      <summary>Challenge rules</summary>
+      <ul>
+        <li><b>Live tabletop plays only.</b> Digital plays (e.g. on Board Game Arena) don't count.</li>
+        <li><b>Play anywhere.</b> It doesn't have to be at Litsa, but a Litsa member must have played the game themselves, not just watched others play it.</li>
+        <li><b>Solo plays count.</b></li>
+        <li><b>Any copy will do.</b> It doesn't have to be your own: a friend's, a café's or a library's copy is fine too.</li>
+        <li><b>Tell us on Telegram.</b> Please post a message when you've played a challenge game, preferably with a photo as proof.</li>
+      </ul>
+    </details>
 
     <!-- Controls -->
     <div class="challenge-controls">
