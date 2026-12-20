@@ -1,6 +1,118 @@
 {
   "entries": [
     {
+      "id": "20261220101023-refresh",
+      "date": "2026-12-20T10:10:23.104047+00:00",
+      "label": "Weekly refresh — 20 Dec 2026",
+      "source": "refresh",
+      "stats": {
+        "collectors_changed": 5,
+        "games_added": 12,
+        "games_removed": 5
+      },
+      "changes": [
+        {
+          "collector": "EemilVeemil",
+          "added": [
+            {
+              "objectid": "5614",
+              "name": "Achtung: Spitfire! – WWII Air Combat Over Europe 1940-1943"
+            },
+            {
+              "objectid": "265947",
+              "name": "Battle of Issy, 1815"
+            },
+            {
+              "objectid": "238025",
+              "name": "Blitzkrieg to Moscow 2"
+            },
+            {
+              "objectid": "463441",
+              "name": "Flip 7: With A Vengeance"
+            },
+            {
+              "objectid": "281655",
+              "name": "High Frontier 4 All"
+            },
+            {
+              "objectid": "157323",
+              "name": "MBT (Second Edition)"
+            },
+            {
+              "objectid": "176920",
+              "name": "Mission: Red Planet (Second/Third Edition)"
+            },
+            {
+              "objectid": "8316",
+              "name": "Over the Reich: WWII Air Combat Over Europe 1943-1945"
+            },
+            {
+              "objectid": "423938",
+              "name": "Purgatorio: Men of Iron Volume VI"
+            }
+          ],
+          "removed": [
+            {
+              "objectid": "2288",
+              "name": "Blood Bowl (Second Edition)"
+            },
+            {
+              "objectid": "1345",
+              "name": "Genoa"
+            },
+            {
+              "objectid": "29368",
+              "name": "Last Night on Earth: The Zombie Game"
+            },
+            {
+              "objectid": "295159",
+              "name": "Seas of Thunder: Global Naval Warfare, 1939-45"
+            }
+          ]
+        },
+        {
+          "collector": "jutapo",
+          "added": [
+            {
+              "objectid": "220",
+              "name": "High Society"
+            }
+          ],
+          "removed": []
+        },
+        {
+          "collector": "Maradrus",
+          "added": [
+            {
+              "objectid": "296108",
+              "name": "Terraforming Mars: The Dice Game"
+            }
+          ],
+          "removed": []
+        },
+        {
+          "collector": "StoneDog",
+          "added": [
+            {
+              "objectid": "402663",
+              "name": "Salton Sea"
+            }
+          ],
+          "removed": []
+        },
+        {
+          "collector": "Taateli",
+          "added": [],
+          "removed": [
+            {
+              "objectid": "380165",
+              "name": "Next Station: Tokyo"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "id": "20261213190554-refresh",
       "date": "2026-12-13T19:05:54.389806+00:00",
       "label": "Weekly refresh — 13 Dec 2026",
