@@ -1,6 +1,98 @@
 {
   "entries": [
     {
+      "id": "20261227111214-refresh",
+      "date": "2026-12-27T11:12:14.217079+00:00",
+      "label": "Weekly refresh — 27 Dec 2026",
+      "source": "refresh",
+      "stats": {
+        "collectors_changed": 5,
+        "games_added": 11,
+        "games_removed": 1
+      },
+      "changes": [
+        {
+          "collector": "asaarto",
+          "added": [
+            {
+              "objectid": "459923",
+              "name": "Skute"
+            }
+          ],
+          "removed": []
+        },
+        {
+          "collector": "EemilVeemil",
+          "added": [
+            {
+              "objectid": "397598",
+              "name": "Dune: Imperium – Uprising"
+            }
+          ],
+          "removed": []
+        },
+        {
+          "collector": "StoneDog",
+          "added": [
+            {
+              "objectid": "367584",
+              "name": "7th Sea: City of Five Sails"
+            },
+            {
+              "objectid": "392372",
+              "name": "Side Quest: 7th Sea"
+            }
+          ],
+          "removed": []
+        },
+        {
+          "collector": "Taateli",
+          "added": [
+            {
+              "objectid": "444481",
+              "name": "Star Wars: Battle of Hoth"
+            },
+            {
+              "objectid": "422179",
+              "name": "The Crooked Crown"
+            },
+            {
+              "objectid": "440007",
+              "name": "The Druids of Edora"
+            },
+            {
+              "objectid": "364544",
+              "name": "Witchbound"
+            }
+          ],
+          "removed": [
+            {
+              "objectid": "445020",
+              "name": "EXIT: The Game – Advent Calendar: The Magic of Christmas"
+            }
+          ]
+        },
+        {
+          "collector": "_wjr_",
+          "added": [
+            {
+              "objectid": "431481",
+              "name": "A Place for All My Books"
+            },
+            {
+              "objectid": "454103",
+              "name": "Magical Athlete"
+            },
+            {
+              "objectid": "244522",
+              "name": "That's Pretty Clever!"
+            }
+          ],
+          "removed": []
+        }
+      ]
+    },
+    {
       "id": "20261220101023-refresh",
       "date": "2026-12-20T10:10:23.104047+00:00",
       "label": "Weekly refresh — 20 Dec 2026",
